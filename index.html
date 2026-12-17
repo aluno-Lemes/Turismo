@@ -54,6 +54,44 @@
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col md:flex-row">
 
+  <!-- Tela de Login / Controle de Acesso -->
+  <div id="loginOverlay" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 sm:p-8">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-md mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <h2 class="text-xl font-bold text-slate-900">TurismoGestão</h2>
+        <p class="text-xs text-slate-500 mt-1">Acesso restrito — informe suas credenciais da empresa</p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Usuário</label>
+          <input id="loginUser" type="text" required autocomplete="username" placeholder="Ex: admin" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Senha</label>
+          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+          <input id="loginRemember" type="checkbox" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+          Manter conectado neste dispositivo
+        </label>
+        <div id="loginError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition-colors">
+          Entrar no Sistema
+        </button>
+      </form>
+
+      <p class="mt-5 text-[11px] text-center text-slate-400">
+        Uso exclusivo interno. Contas de exemplo: <code class="text-slate-600">admin / turismo2026</code>
+      </p>
+    </div>
+  </div>
+
   <!-- Overlay mobile para menu lateral -->
   <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden" onclick="toggleSidebar(false)"></div>
 
@@ -95,14 +133,21 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
         Reservas (Vínculos)
       </button>
+      <button id="navUsuariosBtn" data-nav="usuarios" onclick="navigate('usuarios')" class="nav-btn hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        Usuários (Admin)
+      </button>
     </nav>
 
     <!-- Rodapé da sidebar com info do protótipo -->
     <div class="p-4 border-t border-slate-100">
       <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
-        <div class="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          Banco Local (Demonstração)
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="loggedUserLabel" class="truncate">Conectado</span>
+          </div>
+          <button onclick="handleLogout()" title="Sair do sistema" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700">Sair</button>
         </div>
         <p class="text-[11px] text-slate-500 leading-relaxed">Dados salvos no navegador via <code class="text-slate-700 font-medium">localStorage</code>. Clientes nunca são excluídos.</p>
         <button onclick="openResetConfirm()" class="mt-2.5 w-full text-[11px] font-medium text-slate-600 hover:text-brand-600 bg-white border border-slate-200 rounded-lg py-1.5 transition-colors">
@@ -267,6 +312,37 @@
                 </tr>
               </thead>
               <tbody id="reservasTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: USUÁRIOS (SOMENTE ADMIN) -->
+      <section id="view-usuarios" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">Controle de Usuários e Permissões</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Crie contas, altere senhas ou desative o acesso de funcionários.</p>
+          </div>
+          <button onclick="openUsuarioModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Novo Usuário
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <th class="px-5 py-3.5">Nome</th>
+                  <th class="px-4 py-3.5">Usuário (Login)</th>
+                  <th class="px-4 py-3.5">Perfil</th>
+                  <th class="px-4 py-3.5">Status</th>
+                  <th class="px-5 py-3.5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="usuariosTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
             </table>
           </div>
         </div>
@@ -546,6 +622,46 @@
         <button onclick="closeModal('modalConfirm')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
         <button id="confirmBtnAction" class="px-4 py-2 rounded-xl text-sm font-semibold text-white shadow-sm">Confirmar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Usuário -->
+  <div id="modalUsuario" class="modal-backdrop modal-hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[92vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="modalUsuarioTitle" class="text-lg font-bold text-slate-900">Novo Usuário</h3>
+        <button onclick="closeModal('modalUsuario')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="formUsuario" onsubmit="saveUsuario(event)" class="p-6 space-y-4">
+        <input type="hidden" id="usuarioId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nome de exibição *</label>
+          <input id="usuarioNome" type="text" required placeholder="Ex: João da Silva" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Usuário (login) *</label>
+          <input id="usuarioLogin" type="text" required placeholder="Ex: joao.silva" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+        <div>
+          <label id="usuarioSenhaLabel" class="block text-xs font-semibold text-slate-700 mb-1.5">Senha *</label>
+          <input id="usuarioSenha" type="password" placeholder="Digite a senha" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          <p id="usuarioSenhaHint" class="hidden text-[11px] text-slate-500 mt-1">Deixe em branco para manter a senha atual.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Perfil de acesso *</label>
+          <select id="usuarioPerfil" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            <option value="atendimento">Atendimento (Padrão)</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+        <div id="usuarioFormError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('modalUsuario')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">Salvar Usuário</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1030,10 +1146,15 @@
       dashboard: 'Dashboard',
       clientes: 'Gestão de Clientes',
       viagens: 'Viagens e Roteiros',
-      reservas: 'Reservas e Vínculos'
+      reservas: 'Reservas e Vínculos',
+      usuarios: 'Gestão de Usuários'
     };
 
     function navigate(view) {
+      if (view === 'usuarios' && !isCurrentAdmin()) {
+        showToast('Acesso restrito a administradores.', 'error');
+        view = 'dashboard';
+      }
       uiState.currentView = view;
       document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
       document.getElementById(`view-${view}`).classList.remove('hidden');
@@ -1069,6 +1190,7 @@
       if (uiState.currentView === 'clientes') renderClientes();
       if (uiState.currentView === 'viagens') renderViagens();
       if (uiState.currentView === 'reservas') renderReservas();
+      if (uiState.currentView === 'usuarios') renderUsuarios();
     }
 
     /* =========================================================================
@@ -2104,10 +2226,271 @@
       }
     });
 
+    /* =========================================================================
+       9. CONTROLE DE ACESSO (LOGIN / LOGOUT E GESTÃO DE USUÁRIOS)
+       ========================================================================= */
+    const AUTH_SESSION_KEY = 'turismogestao_auth_session';
+    const USERS_STORAGE_KEY = 'turismogestao_users_v1';
+
+    function getSeedUsers() {
+      return [
+        { id: 'usr_admin', user: 'admin', pass: 'turismo2026', name: 'Administrador', role: 'admin', ativo: true },
+        { id: 'usr_atend', user: 'atendimento', pass: 'viagem123', name: 'Atendimento', role: 'atendimento', ativo: true }
+      ];
+    }
+
+    const usuariosService = {
+      getAll() {
+        try {
+          const raw = localStorage.getItem(USERS_STORAGE_KEY);
+          if (!raw) {
+            const seed = getSeedUsers();
+            localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(seed));
+            return seed;
+          }
+          return JSON.parse(raw);
+        } catch (e) {
+          return getSeedUsers();
+        }
+      },
+      saveAll(list) {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(list));
+      },
+      getById(id) {
+        return this.getAll().find(u => u.id === id);
+      },
+      create({ name, user, pass, role }) {
+        const list = this.getAll();
+        const loginClean = user.trim().toLowerCase();
+        if (!loginClean) throw new Error('Informe o usuário (login).');
+        if (!pass) throw new Error('Informe uma senha para o novo usuário.');
+        if (list.some(u => u.user.toLowerCase() === loginClean)) {
+          throw new Error('Já existe um usuário com este login.');
+        }
+        const novo = {
+          id: utils.genId('usr'),
+          name: name.trim(),
+          user: loginClean,
+          pass,
+          role: role === 'admin' ? 'admin' : 'atendimento',
+          ativo: true
+        };
+        list.push(novo);
+        this.saveAll(list);
+        return novo;
+      },
+      update(id, { name, user, pass, role }) {
+        const list = this.getAll();
+        const idx = list.findIndex(u => u.id === id);
+        if (idx === -1) throw new Error('Usuário não encontrado.');
+        const loginClean = user.trim().toLowerCase();
+        if (!loginClean) throw new Error('Informe o usuário (login).');
+        if (list.some(u => u.id !== id && u.user.toLowerCase() === loginClean)) {
+          throw new Error('Outro usuário já utiliza este login.');
+        }
+        list[idx].name = name.trim();
+        list[idx].user = loginClean;
+        list[idx].role = role === 'admin' ? 'admin' : 'atendimento';
+        if (pass) list[idx].pass = pass;
+        this.saveAll(list);
+        return list[idx];
+      },
+      setAtivo(id, ativo) {
+        const list = this.getAll();
+        const u = list.find(x => x.id === id);
+        if (!u) throw new Error('Usuário não encontrado.');
+        u.ativo = ativo;
+        this.saveAll(list);
+        return u;
+      }
+    };
+
+    function getActiveSession() {
+      try {
+        const raw = localStorage.getItem(AUTH_SESSION_KEY) || sessionStorage.getItem(AUTH_SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function isCurrentAdmin() {
+      const s = getActiveSession();
+      return !!(s && s.role === 'admin');
+    }
+
+    function applyAuthUI(session) {
+      const overlay = document.getElementById('loginOverlay');
+      const label = document.getElementById('loggedUserLabel');
+      const navUsuarios = document.getElementById('navUsuariosBtn');
+
+      if (session && session.user) {
+        overlay.classList.add('hidden');
+        if (label) label.textContent = session.name || session.user;
+        if (navUsuarios) {
+          navUsuarios.classList.toggle('hidden', session.role !== 'admin');
+        }
+      } else {
+        overlay.classList.remove('hidden');
+        if (label) label.textContent = 'Desconectado';
+        if (navUsuarios) navUsuarios.classList.add('hidden');
+      }
+    }
+
+    function renderUsuarios() {
+      const tbody = document.getElementById('usuariosTableBody');
+      if (!tbody) return;
+      const session = getActiveSession();
+      const list = usuariosService.getAll();
+
+      tbody.innerHTML = list.map(u => {
+        const isSelf = session && session.user === u.user;
+        const roleBadge = u.role === 'admin'
+          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">Administrador</span>`
+          : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Atendimento</span>`;
+        const statusBadge = u.ativo !== false
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Ativo</span>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Desativado</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/70 transition-colors ${u.ativo === false ? 'opacity-70' : ''}">
+            <td class="px-5 py-3.5 font-semibold text-slate-900">
+              ${utils.escapeHtml(u.name)}
+              ${isSelf ? '<span class="ml-1.5 text-[10px] font-semibold text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded">Você</span>' : ''}
+            </td>
+            <td class="px-4 py-3.5 text-slate-600 font-mono text-xs">${utils.escapeHtml(u.user)}</td>
+            <td class="px-4 py-3.5">${roleBadge}</td>
+            <td class="px-4 py-3.5">${statusBadge}</td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1.5">
+              <button onclick="openUsuarioModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Editar / Senha</button>
+              ${!isSelf ? (u.ativo !== false
+                ? `<button onclick="toggleUsuarioAtivoConfirm('${u.id}', false)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 transition-colors">Desativar</button>`
+                : `<button onclick="toggleUsuarioAtivoConfirm('${u.id}', true)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors">Reativar</button>`
+              ) : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openUsuarioModal(id = null) {
+      document.getElementById('formUsuario').reset();
+      document.getElementById('usuarioId').value = id || '';
+      document.getElementById('usuarioFormError').classList.add('hidden');
+      const passInput = document.getElementById('usuarioSenha');
+      const passHint = document.getElementById('usuarioSenhaHint');
+      const passLabel = document.getElementById('usuarioSenhaLabel');
+
+      if (id) {
+        const u = usuariosService.getById(id);
+        document.getElementById('modalUsuarioTitle').textContent = 'Editar Usuário / Alterar Senha';
+        document.getElementById('usuarioNome').value = u.name;
+        document.getElementById('usuarioLogin').value = u.user;
+        document.getElementById('usuarioPerfil').value = u.role;
+        passInput.required = false;
+        passLabel.textContent = 'Nova senha (opcional)';
+        passHint.classList.remove('hidden');
+      } else {
+        document.getElementById('modalUsuarioTitle').textContent = 'Novo Usuário';
+        passInput.required = true;
+        passLabel.textContent = 'Senha *';
+        passHint.classList.add('hidden');
+      }
+      openModal('modalUsuario');
+    }
+
+    function saveUsuario(e) {
+      e.preventDefault();
+      const id = document.getElementById('usuarioId').value;
+      const payload = {
+        name: document.getElementById('usuarioNome').value,
+        user: document.getElementById('usuarioLogin').value,
+        pass: document.getElementById('usuarioSenha').value,
+        role: document.getElementById('usuarioPerfil').value
+      };
+      const errBox = document.getElementById('usuarioFormError');
+      try {
+        if (id) {
+          const updated = usuariosService.update(id, payload);
+          const session = getActiveSession();
+          if (session && session.id === id) {
+            const newSession = { ...session, user: updated.user, name: updated.name, role: updated.role };
+            if (localStorage.getItem(AUTH_SESSION_KEY)) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(newSession));
+            if (sessionStorage.getItem(AUTH_SESSION_KEY)) sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(newSession));
+            applyAuthUI(newSession);
+          }
+          showToast('Usuário atualizado com sucesso!');
+        } else {
+          usuariosService.create(payload);
+          showToast('Novo usuário criado!');
+        }
+        closeModal('modalUsuario');
+        renderUsuarios();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function toggleUsuarioAtivoConfirm(id, ativar) {
+      const u = usuariosService.getById(id);
+      if (!u) return;
+      openConfirm({
+        title: ativar ? 'Reativar usuário?' : 'Desativar usuário?',
+        message: ativar
+          ? `Deseja reativar o acesso de "${u.name}" (${u.user})?`
+          : `Deseja desativar o acesso de "${u.name}" (${u.user})? Ele não conseguirá mais entrar no sistema.`,
+        confirmLabel: ativar ? 'Reativar' : 'Desativar',
+        variant: ativar ? 'success' : 'danger',
+        onConfirm: () => {
+          usuariosService.setAtivo(id, ativar);
+          showToast(ativar ? 'Usuário reativado!' : 'Usuário desativado.');
+          renderUsuarios();
+        }
+      });
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = (document.getElementById('loginUser').value || '').trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value || '';
+      const remember = document.getElementById('loginRemember').checked;
+      const errBox = document.getElementById('loginError');
+
+      const found = usuariosService.getAll().find(u => u.user.toLowerCase() === user && u.pass === pass);
+      if (!found) {
+        errBox.textContent = 'Usuário ou senha inválidos.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (found.ativo === false) {
+        errBox.textContent = 'Este usuário está desativado. Procure um administrador.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      const session = { id: found.id, user: found.user, name: found.name, role: found.role, loginAt: new Date().toISOString() };
+      const storage = remember ? localStorage : sessionStorage;
+      storage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+      document.getElementById('loginForm').reset();
+      applyAuthUI(session);
+      showToast(`Bem-vindo(a), ${found.name}!`);
+    }
+
+    function handleLogout() {
+      localStorage.removeItem(AUTH_SESSION_KEY);
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      applyAuthUI(null);
+      navigate('dashboard');
+      showToast('Você saiu do sistema.');
+    }
+
     // Inicialização
     window.addEventListener('DOMContentLoaded', () => {
       db.load();
       navigate('dashboard');
+      applyAuthUI(getActiveSession());
     });
   </script>
 </body>
