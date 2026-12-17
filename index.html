@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TurismoGestão — Administração de Clientes e Viagens</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef6ff',
+              100: '#d9ebff',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Estilos suaves e transições para modais e scrollbar */
+    body { font-family: 'Inter', sans-serif; }
+    .modal-backdrop {
+      transition: opacity 0.2s ease-out;
+    }
+    .modal-panel {
+      transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+    }
+    .modal-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .modal-hidden .modal-panel {
+      transform: translateY(12px) scale(0.98);
+      opacity: 0;
+    }
+    /* Custom scrollbar discreta */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col md:flex-row">
+
+  <!-- Overlay mobile para menu lateral -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden" onclick="toggleSidebar(false)"></div>
+
+  <!-- Sidebar de Navegação -->
+  <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 shrink-0">
+    <!-- Logo -->
+    <div class="h-16 px-5 border-b border-slate-100 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-slate-900 tracking-tight text-base block leading-tight">TurismoGestão</span>
+          <span class="text-[11px] text-slate-500 font-medium">Painel Administrativo</span>
+        </div>
+      </div>
+      <button class="md:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" onclick="toggleSidebar(false)" aria-label="Fechar menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Links de navegação -->
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        Dashboard
+      </button>
+      <button data-nav="clientes" onclick="navigate('clientes')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Clientes
+      </button>
+      <button data-nav="viagens" onclick="navigate('viagens')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        Viagens
+      </button>
+      <button data-nav="reservas" onclick="navigate('reservas')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        Reservas (Vínculos)
+      </button>
+    </nav>
+
+    <!-- Rodapé da sidebar com info do protótipo -->
+    <div class="p-4 border-t border-slate-100">
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Banco Local (Demonstração)
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Dados salvos no navegador via <code class="text-slate-700 font-medium">localStorage</code>. Clientes nunca são excluídos.</p>
+        <button onclick="openResetConfirm()" class="mt-2.5 w-full text-[11px] font-medium text-slate-600 hover:text-brand-600 bg-white border border-slate-200 rounded-lg py-1.5 transition-colors">
+          Restaurar dados iniciais
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Conteúdo Principal -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Topbar -->
+    <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button class="md:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100" onclick="toggleSidebar(true)" aria-label="Abrir menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <h1 id="pageTitle" class="text-lg sm:text-xl font-bold text-slate-900 truncate">Dashboard</h1>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openReservaModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Nova Reserva
+        </button>
+      </div>
+    </header>
+
+    <!-- Área das Views (SPA) -->
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="space-y-6">
+        <!-- KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="dashboardKpis"></div>
+
+        <!-- Grid principal do Dashboard -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Próximas Viagens -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="font-semibold text-slate-900">Próximas Viagens Ativas</h2>
+              <button onclick="navigate('viagens')" class="text-xs font-semibold text-brand-600 hover:text-brand-700">Ver todas →</button>
+            </div>
+            <div id="dashboardTrips" class="divide-y divide-slate-100"></div>
+          </div>
+
+          <!-- Reservas Recentes -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="font-semibold text-slate-900">Reservas Recentes</h2>
+              <button onclick="navigate('reservas')" class="text-xs font-semibold text-brand-600 hover:text-brand-700">Ver todas →</button>
+            </div>
+            <div id="dashboardReservations" class="divide-y divide-slate-100"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: CLIENTES -->
+      <section id="view-clientes" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <!-- Busca e Filtro -->
+            <div class="flex flex-col sm:flex-row gap-3 flex-1">
+              <div class="relative flex-1 max-w-md">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <input id="clienteSearch" type="text" oninput="renderClientes()" placeholder="Buscar por nome, RG ou CPF..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 text-sm transition" />
+              </div>
+              <div class="inline-flex flex-wrap p-1 bg-slate-100 rounded-xl self-start">
+                <button data-cfilter="ativos" onclick="setClienteFilter('ativos')" class="cfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Ativos</button>
+                <button data-cfilter="todos" onclick="setClienteFilter('todos')" class="cfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Todos</button>
+                <button data-cfilter="inativos" onclick="setClienteFilter('inativos')" class="cfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Inativos</button>
+                <button data-cfilter="pendentes" onclick="setClienteFilter('pendentes')" class="cfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Pendência doc.</button>
+              </div>
+            </div>
+            <!-- Botão Novo Cliente -->
+            <button onclick="openClienteModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition-colors shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              Novo Cliente
+            </button>
+          </div>
+          <p class="mt-3 text-xs text-slate-500 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Para preservar o histórico financeiro, clientes nunca são excluídos definitivamente — use <strong>Desativar</strong> ou <strong>Reativar</strong>.
+          </p>
+        </div>
+
+        <!-- Tabela de Clientes -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <th class="px-5 py-3.5">Cliente</th>
+                  <th class="px-4 py-3.5">RG / CPF</th>
+                  <th class="px-4 py-3.5">Nascimento</th>
+                  <th class="px-4 py-3.5">Telefone</th>
+                  <th class="px-4 py-3.5">Status</th>
+                  <th class="px-4 py-3.5 text-center">Viagens</th>
+                  <th class="px-4 py-3.5 text-right">Total Pago</th>
+                  <th class="px-5 py-3.5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="clientesTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: VIAGENS -->
+      <section id="view-viagens" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="inline-flex flex-wrap p-1 bg-slate-100 rounded-xl self-start">
+            <button data-vfilter="Todas" onclick="setViagemFilter('Todas')" class="vfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Todas</button>
+            <button data-vfilter="Ativa" onclick="setViagemFilter('Ativa')" class="vfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Ativas</button>
+            <button data-vfilter="Finalizada" onclick="setViagemFilter('Finalizada')" class="vfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Finalizadas</button>
+            <button data-vfilter="Cancelada" onclick="setViagemFilter('Cancelada')" class="vfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Canceladas</button>
+          </div>
+          <button onclick="openViagemModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Nova Viagem
+          </button>
+        </div>
+
+        <!-- Cards de Viagens -->
+        <div id="viagensGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- VIEW: RESERVAS (VÍNCULOS) -->
+      <section id="view-reservas" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-col sm:flex-row gap-3 flex-1">
+            <div class="relative flex-1 max-w-md">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+              <input id="reservaSearch" type="text" oninput="renderReservas()" placeholder="Buscar por cliente, RG, CPF ou viagem..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 text-sm transition" />
+            </div>
+            <select id="reservaStatusFilter" onchange="renderReservas()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="Todos">Todos os pagamentos</option>
+              <option value="Pago">Pago</option>
+              <option value="Sinal">Sinal</option>
+              <option value="Pendente">Pendente</option>
+            </select>
+          </div>
+          <button onclick="openReservaModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Vincular Cliente à Viagem
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <th class="px-5 py-3.5">Cliente</th>
+                  <th class="px-4 py-3.5">Viagem</th>
+                  <th class="px-4 py-3.5">Valor Pago</th>
+                  <th class="px-4 py-3.5">Pagamento</th>
+                  <th class="px-4 py-3.5">Descrição / Nota</th>
+                  <th class="px-4 py-3.5">Data</th>
+                  <th class="px-5 py-3.5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="reservasTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAIS DO SISTEMA                          -->
+  <!-- ========================================== -->
+
+  <!-- Modal: Cadastrar / Editar Cliente -->
+  <div id="modalCliente" class="modal-backdrop modal-hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="modalClienteTitle" class="text-lg font-bold text-slate-900">Novo Cliente</h3>
+        <button onclick="closeModal('modalCliente')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="formCliente" onsubmit="saveCliente(event)" class="p-6 space-y-4">
+        <input type="hidden" id="clienteId" />
+        <div class="bg-amber-50/80 border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs text-amber-800 flex items-start gap-2">
+          <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+          <span>Apenas o <strong>Nome completo</strong> é obrigatório. Salvar sem RG ou CPF deixará o cliente marcado com <strong>documentação pendente</strong>.</span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nome completo *</label>
+          <input id="clienteNome" type="text" required placeholder="Ex: Maria Aparecida Silva" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">RG (00.000.000-0) <span class="text-slate-400 font-normal">(opcional)</span></label>
+            <input id="clienteRg" type="text" inputmode="numeric" maxlength="12" placeholder="00.000.000-0" oninput="maskRg(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">CPF (000.000.000-00) <span class="text-slate-400 font-normal">(opcional)</span></label>
+            <input id="clienteCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" oninput="maskCpf(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Data de nascimento <span class="text-slate-400 font-normal">(opcional)</span></label>
+            <input id="clienteNascimento" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Telefone / WhatsApp</label>
+            <input id="clienteTelefone" type="text" inputmode="numeric" placeholder="(43) 99999-0000" oninput="maskPhone(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">E-mail (opcional)</label>
+          <input id="clienteEmail" type="email" placeholder="maria@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Observações do cliente</label>
+          <textarea id="clienteObs" rows="2" placeholder="Preferência de poltrona, restrição alimentar, contato de emergência..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></textarea>
+        </div>
+        <div id="clienteFormError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('modalCliente')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">Salvar Cliente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Histórico do Cliente -->
+  <div id="modalHistorico" class="modal-backdrop modal-hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="historicoNome" class="text-lg font-bold text-slate-900">Histórico do Cliente</h3>
+          <p id="historicoSub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('modalHistorico')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="historicoBody" class="p-6 overflow-y-auto space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Viagem -->
+  <div id="modalViagem" class="modal-backdrop modal-hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="modalViagemTitle" class="text-lg font-bold text-slate-900">Nova Viagem</h3>
+        <button onclick="closeModal('modalViagem')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="formViagem" onsubmit="saveViagem(event)" class="p-6 space-y-4">
+        <input type="hidden" id="viagemId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Título da viagem *</label>
+          <input id="viagemTitulo" type="text" required placeholder="Ex: Feriado em Foz do Iguaçu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Rota *</label>
+          <input id="viagemRota" type="text" required placeholder="Ex: Londrina → Foz do Iguaçu → Cataratas" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Data de saída *</label>
+            <input id="viagemSaida" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Data de retorno *</label>
+            <input id="viagemRetorno" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Valor padrão (R$) *</label>
+            <input id="viagemValor" type="number" step="0.01" min="0" required placeholder="850.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Total de vagas *</label>
+            <input id="viagemVagas" type="number" min="1" required placeholder="40" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status</label>
+            <select id="viagemStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+              <option value="Ativa">Ativa</option>
+              <option value="Finalizada">Finalizada</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Descrição e o que está incluso</label>
+          <textarea id="viagemDescricao" rows="3" placeholder="Ônibus leito, hotel com café da manhã, guia credenciado..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></textarea>
+        </div>
+        <div id="viagemFormError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('modalViagem')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">Salvar Viagem</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Lista de Passageiros da Viagem -->
+  <div id="modalPassageiros" class="modal-backdrop modal-hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 id="passageirosTitulo" class="text-lg font-bold text-slate-900">Lista de Passageiros</h3>
+          <p id="passageirosSub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnOpenMapaFromPassageiros" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/70 transition-colors">Mapa do Ônibus</button>
+          <button id="btnAddPassageiro" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">+ Adicionar Passageiro</button>
+          <button onclick="closeModal('modalPassageiros')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="passageirosBody" class="p-6 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Mapa de Poltronas do Ônibus -->
+  <div id="modalMapaOnibus" class="modal-backdrop modal-hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 id="mapaTitulo" class="text-lg font-bold text-slate-900">Mapa de Poltronas do Ônibus</h3>
+          <p id="mapaSub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnMapaNovaReserva" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">+ Nova Reserva</button>
+          <button onclick="closeModal('modalMapaOnibus')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Legenda de Cores -->
+      <div class="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+            <span class="w-4 h-4 rounded-md bg-white border-2 border-emerald-500 inline-block"></span> Livre
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+            <span class="w-4 h-4 rounded-md bg-brand-600 inline-block"></span> Ocupada (Pago)
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+            <span class="w-4 h-4 rounded-md bg-amber-500 inline-block"></span> Ocupada (Sinal)
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+            <span class="w-4 h-4 rounded-md bg-rose-500 inline-block"></span> Ocupada (Pendente)
+          </span>
+        </div>
+        <span class="text-slate-500">Clique em uma poltrona livre para reservar ou ocupada para ver detalhes</span>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Desenho da Planilha DD 54 Lugares -->
+        <div id="busCol" class="lg:col-span-12 overflow-x-auto">
+          <div id="busContainer" class="min-w-[540px] max-w-2xl mx-auto bg-white rounded-2xl border-2 border-slate-800 overflow-hidden shadow-md"></div>
+        </div>
+
+        <!-- Painel Lateral de Detalhes da Poltrona (oculto por padrão e com botão fechar) -->
+        <div id="mapaSeatDetailWrapper" class="hidden lg:col-span-4 lg:sticky lg:top-0">
+          <div id="mapaSeatDetail" class="bg-slate-50 rounded-2xl border border-slate-200 p-5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nova / Editar Reserva (Vínculo) -->
+  <div id="modalReserva" class="modal-backdrop modal-hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="modalReservaTitle" class="text-lg font-bold text-slate-900">Nova Reserva</h3>
+        <button onclick="closeModal('modalReserva')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="formReserva" onsubmit="saveReserva(event)" class="p-6 space-y-4">
+        <input type="hidden" id="reservaId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Cliente (apenas ativos para novas reservas) *</label>
+          <select id="reservaClienteId" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Viagem *</label>
+          <select id="reservaViagemId" required onchange="onReservaViagemChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></select>
+          <p id="reservaVagasInfo" class="text-[11px] text-slate-500 mt-1"></p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Poltrona no ônibus <span class="text-slate-400 font-normal">(opcional)</span></label>
+          <select id="reservaPoltrona" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            <option value="">Sem poltrona definida</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Valor pago (R$) *</label>
+            <input id="reservaValor" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status do pagamento *</label>
+            <select id="reservaStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+              <option value="Pago">Pago</option>
+              <option value="Sinal">Sinal (Parcial)</option>
+              <option value="Pendente">Pendente</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Descrição / observação da reserva</label>
+          <textarea id="reservaDescricao" rows="2" placeholder="Ex: Pagou via Pix, embarque no ponto B, poltrona 12..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></textarea>
+        </div>
+        <div id="reservaFormError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('modalReserva')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">Salvar Reserva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmação Genérica (Desativar/Reativar/Reset) -->
+  <div id="modalConfirm" class="modal-backdrop modal-hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6">
+      <div class="flex items-start gap-3.5">
+        <div id="confirmIcon" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"></div>
+        <div>
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-900"></h3>
+          <p id="confirmMessage" class="text-sm text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button onclick="closeModal('modalConfirm')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+        <button id="confirmBtnAction" class="px-4 py-2 rounded-xl text-sm font-semibold text-white shadow-sm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[70] transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastInner" class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. UTILS (Formatação de Moeda, Datas, Máscaras e Escaping HTML)
+       ========================================================================= */
+    const utils = {
+      formatCurrency(val) {
+        const num = Number(val) || 0;
+        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      },
+      formatDate(isoDate) {
+        if (!isoDate) return '-';
+        const [y, m, d] = isoDate.split('T')[0].split('-');
+        return d && m && y ? `${d}/${m}/${y}` : isoDate;
+      },
+      formatSeat(num) {
+        if (num === null || num === undefined || num === '') return '-';
+        return String(num).padStart(2, '0');
+      },
+      calcAge(isoDate) {
+        if (!isoDate) return null;
+        const [y, m, d] = isoDate.split('T')[0].split('-').map(Number);
+        if (!y || !m || !d) return null;
+        const today = new Date();
+        let age = today.getFullYear() - y;
+        const monthDiff = (today.getMonth() + 1) - m;
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < d)) {
+          age--;
+        }
+        return age >= 0 ? age : null;
+      },
+      genId(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      },
+      escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      },
+      todayIso() {
+        return new Date().toISOString().split('T')[0];
+      }
+    };
+
+    // Máscara RG: 00.000.000-0 (apenas números, 9 dígitos)
+    function formatRgValue(raw) {
+      const d = String(raw ?? '').replace(/\D/g, '').slice(0, 9);
+      let out = d.slice(0, 2);
+      if (d.length > 2) out += `.${d.slice(2, 5)}`;
+      if (d.length > 5) out += `.${d.slice(5, 8)}`;
+      if (d.length > 8) out += `-${d.slice(8, 9)}`;
+      return out;
+    }
+
+    function maskRg(input) {
+      input.value = formatRgValue(input.value);
+    }
+
+    // Máscara CPF: 000.000.000-00 (apenas números, 11 dígitos)
+    function formatCpfValue(raw) {
+      const d = String(raw ?? '').replace(/\D/g, '').slice(0, 11);
+      let out = d.slice(0, 3);
+      if (d.length > 3) out += `.${d.slice(3, 6)}`;
+      if (d.length > 6) out += `.${d.slice(6, 9)}`;
+      if (d.length > 9) out += `-${d.slice(9, 11)}`;
+      return out;
+    }
+
+    function maskCpf(input) {
+      input.value = formatCpfValue(input.value);
+    }
+
+    function maskPhone(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      if (v.length > 6) v = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+      else if (v.length > 2) v = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      else if (v.length > 0) v = `(${v}`;
+      input.value = v;
+    }
+
+    /* =========================================================================
+       2. CAMADA DE DADOS / SERVIÇOS (Simulando API + Banco via localStorage)
+       ========================================================================= */
+    const STORAGE_KEY = 'turismogestao_db_v3';
+
+    function getSeedData() {
+      return {
+        clientes: [
+          {
+            id: 'cli_1',
+            nome: 'Mariana Costa Oliveira',
+            rg: '12.458.902-3',
+            cpf: '123.456.789-01',
+            data_nascimento: '1991-04-18',
+            telefone: '(43) 99812-3456',
+            email: 'mariana.costa@email.com',
+            observacoes: 'Prefere janela na parte da frente do ônibus.',
+            ativo: true,
+            criado_em: '2026-08-10'
+          },
+          {
+            id: 'cli_2',
+            nome: 'Roberto Carlos Almeida',
+            rg: '08.765.432-1',
+            cpf: '',
+            data_nascimento: '1983-11-05',
+            telefone: '(43) 99123-7788',
+            email: 'roberto.almeida@email.com',
+            observacoes: 'Vegetariano — informar hotel no café da manhã.',
+            ativo: true,
+            criado_em: '2026-09-02'
+          },
+          {
+            id: 'cli_3',
+            nome: 'Fernanda Souza Lima',
+            rg: '15.234.876-0',
+            cpf: '345.678.901-23',
+            data_nascimento: '',
+            telefone: '(43) 98845-1122',
+            email: 'fernanda.lima@email.com',
+            observacoes: 'Viaja frequentemente com a mãe.',
+            ativo: true,
+            criado_em: '2026-09-20'
+          },
+          {
+            id: 'cli_4',
+            nome: 'José Henrique Martins',
+            rg: '06.543.210-9',
+            cpf: '456.789.012-34',
+            data_nascimento: '1975-02-14',
+            telefone: '(43) 99654-0099',
+            email: '',
+            observacoes: 'Mudou de cidade em novembro. Histórico mantido.',
+            ativo: false,
+            criado_em: '2026-06-15'
+          },
+          {
+            id: 'cli_5',
+            nome: 'Patrícia Mendes Rocha',
+            rg: '',
+            cpf: '',
+            data_nascimento: '1988-09-22',
+            telefone: '(43) 99701-5544',
+            email: 'patricia.rocha@email.com',
+            observacoes: 'Aguardando envio da foto do RG e CPF.',
+            ativo: true,
+            criado_em: '2026-10-12'
+          }
+        ],
+        viagens: [
+          {
+            id: 'via_1',
+            titulo: 'Feriado em Foz do Iguaçu',
+            rota: 'Londrina → Foz do Iguaçu → Cataratas → Paraguai',
+            data_saida: '2027-02-12',
+            data_retorno: '2027-02-15',
+            valor_padrao: 890.00,
+            vagas_totais: 40,
+            descricao: 'Ônibus semi-leito, 3 diárias com café da manhã, ingresso das Cataratas e guia acompanhante.',
+            status: 'Ativa'
+          },
+          {
+            id: 'via_2',
+            titulo: 'Verão em Florianópolis',
+            rota: 'Londrina → Joinville → Florianópolis (Canasvieiras)',
+            data_saida: '2027-01-22',
+            data_retorno: '2027-01-26',
+            valor_padrao: 1350.00,
+            vagas_totais: 32,
+            descricao: 'Transporte leito turismo, hotel a 200m da praia e passeio de escuna opcional.',
+            status: 'Ativa'
+          },
+          {
+            id: 'via_3',
+            titulo: 'Inverno em Campos do Jordão',
+            rota: 'Londrina → São Paulo → Campos do Jordão',
+            data_saida: '2026-07-17',
+            data_retorno: '2026-07-20',
+            valor_padrao: 1180.00,
+            vagas_totais: 28,
+            descricao: 'City tour no Capivari, fábrica de chocolate e hotel com lareira.',
+            status: 'Finalizada'
+          }
+        ],
+        reservas: [
+          {
+            id: 'res_1',
+            cliente_id: 'cli_1',
+            viagem_id: 'via_1',
+            poltrona: 3,
+            valor_pago: 890.00,
+            status_pagamento: 'Pago',
+            descricao_reserva: 'Quitado via Pix. Poltrona 03 (janela).',
+            data_reserva: '2026-12-01'
+          },
+          {
+            id: 'res_2',
+            cliente_id: 'cli_2',
+            viagem_id: 'via_1',
+            poltrona: 4,
+            valor_pago: 450.00,
+            status_pagamento: 'Sinal',
+            descricao_reserva: 'Pagou 50% de sinal. Restante até 05/02.',
+            data_reserva: '2026-12-04'
+          },
+          {
+            id: 'res_3',
+            cliente_id: 'cli_3',
+            viagem_id: 'via_2',
+            poltrona: 7,
+            valor_pago: 1350.00,
+            status_pagamento: 'Pago',
+            descricao_reserva: 'Cartão 3x. Embarque no Terminal Central.',
+            data_reserva: '2026-12-08'
+          },
+          {
+            id: 'res_4',
+            cliente_id: 'cli_5',
+            viagem_id: 'via_2',
+            poltrona: 12,
+            valor_pago: 0.00,
+            status_pagamento: 'Pendente',
+            descricao_reserva: 'Aguardando confirmação do pagamento do sinal.',
+            data_reserva: '2026-12-14'
+          },
+          {
+            id: 'res_5',
+            cliente_id: 'cli_4',
+            viagem_id: 'via_3',
+            poltrona: 1,
+            valor_pago: 1180.00,
+            status_pagamento: 'Pago',
+            descricao_reserva: 'Viagem concluída sem pendências.',
+            data_reserva: '2026-06-22'
+          },
+          {
+            id: 'res_6',
+            cliente_id: 'cli_1',
+            viagem_id: 'via_3',
+            poltrona: 2,
+            valor_pago: 1100.00,
+            status_pagamento: 'Pago',
+            descricao_reserva: 'Desconto fidelidade aplicado.',
+            data_reserva: '2026-06-25'
+          }
+        ]
+      };
+    }
+
+    const db = {
+      data: null,
+      load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          this.data = raw ? JSON.parse(raw) : getSeedData();
+          if (!raw) this.save();
+        } catch (e) {
+          this.data = getSeedData();
+        }
+      },
+      save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+      },
+      reset() {
+        this.data = getSeedData();
+        this.save();
+      }
+    };
+
+    const clientesService = {
+      getAll() { return [...db.data.clientes].sort((a, b) => a.nome.localeCompare(b.nome)); },
+      getById(id) { return db.data.clientes.find(c => c.id === id); },
+      hasDocPending(c) {
+        if (!c) return false;
+        return !c.rg || !c.cpf;
+      },
+      validateAndFormat(payload, ignoreId = null) {
+        const nome = String(payload.nome ?? '').trim();
+        if (!nome) {
+          throw new Error('O nome completo do cliente é obrigatório.');
+        }
+
+        const rgDigits = String(payload.rg ?? '').replace(/\D/g, '');
+        let rgFormatted = '';
+        if (rgDigits.length > 0) {
+          if (rgDigits.length !== 9) {
+            throw new Error('RG incompleto. Informe os 9 números no formato 00.000.000-0 ou deixe em branco.');
+          }
+          rgFormatted = formatRgValue(rgDigits);
+          if (db.data.clientes.some(c => c.id !== ignoreId && String(c.rg ?? '').replace(/\D/g, '') === rgDigits)) {
+            throw new Error('Já existe um cliente cadastrado com este RG.');
+          }
+        }
+
+        const cpfDigits = String(payload.cpf ?? '').replace(/\D/g, '');
+        let cpfFormatted = '';
+        if (cpfDigits.length > 0) {
+          if (cpfDigits.length !== 11) {
+            throw new Error('CPF incompleto. Informe os 11 números no formato 000.000.000-00 ou deixe em branco.');
+          }
+          cpfFormatted = formatCpfValue(cpfDigits);
+          if (db.data.clientes.some(c => c.id !== ignoreId && String(c.cpf ?? '').replace(/\D/g, '') === cpfDigits)) {
+            throw new Error('Já existe um cliente cadastrado com este CPF.');
+          }
+        }
+
+        const nascimento = (payload.data_nascimento || '').trim();
+        if (nascimento && nascimento > utils.todayIso()) {
+          throw new Error('A data de nascimento não pode ser uma data futura.');
+        }
+
+        return {
+          nome,
+          rg: rgFormatted,
+          cpf: cpfFormatted,
+          data_nascimento: nascimento,
+          telefone: (payload.telefone || '').trim(),
+          email: (payload.email || '').trim(),
+          observacoes: (payload.observacoes || '').trim()
+        };
+      },
+      create(payload) {
+        const clean = this.validateAndFormat(payload);
+        const novo = {
+          id: utils.genId('cli'),
+          ...clean,
+          ativo: true,
+          criado_em: utils.todayIso()
+        };
+        db.data.clientes.push(novo);
+        db.save();
+        return novo;
+      },
+      update(id, payload) {
+        const cli = this.getById(id);
+        if (!cli) throw new Error('Cliente não encontrado.');
+        const clean = this.validateAndFormat(payload, id);
+        Object.assign(cli, clean);
+        db.save();
+        return cli;
+      },
+      setAtivo(id, ativo) {
+        const cli = this.getById(id);
+        if (!cli) throw new Error('Cliente não encontrado.');
+        cli.ativo = ativo;
+        db.save();
+        return cli;
+      }
+    };
+
+    const viagensService = {
+      getAll() { return [...db.data.viagens].sort((a, b) => a.data_saida.localeCompare(b.data_saida)); },
+      getById(id) { return db.data.viagens.find(v => v.id === id); },
+      create(payload) {
+        const nova = {
+          id: utils.genId('via'),
+          titulo: payload.titulo.trim(),
+          rota: payload.rota.trim(),
+          data_saida: payload.data_saida,
+          data_retorno: payload.data_retorno,
+          valor_padrao: Number(payload.valor_padrao),
+          vagas_totais: parseInt(payload.vagas_totais, 10),
+          descricao: payload.descricao.trim(),
+          status: payload.status
+        };
+        db.data.viagens.push(nova);
+        db.save();
+        return nova;
+      },
+      update(id, payload) {
+        const v = this.getById(id);
+        if (!v) throw new Error('Viagem não encontrada.');
+        const ocupadas = reservasService.getByViagem(id).length;
+        if (parseInt(payload.vagas_totais, 10) < ocupadas) {
+          throw new Error(`Não é possível reduzir para ${payload.vagas_totais} vagas pois já existem ${ocupadas} passageiros reservados.`);
+        }
+        Object.assign(v, {
+          titulo: payload.titulo.trim(),
+          rota: payload.rota.trim(),
+          data_saida: payload.data_saida,
+          data_retorno: payload.data_retorno,
+          valor_padrao: Number(payload.valor_padrao),
+          vagas_totais: parseInt(payload.vagas_totais, 10),
+          descricao: payload.descricao.trim(),
+          status: payload.status
+        });
+        db.save();
+        return v;
+      },
+      getVagasInfo(id) {
+        const v = this.getById(id);
+        if (!v) return { totais: 0, ocupadas: 0, disponiveis: 0, pct: 0 };
+        const ocupadas = reservasService.getByViagem(id).length;
+        const disponiveis = Math.max(0, v.vagas_totais - ocupadas);
+        const pct = v.vagas_totais > 0 ? Math.min(100, Math.round((ocupadas / v.vagas_totais) * 100)) : 0;
+        return { totais: v.vagas_totais, ocupadas, disponiveis, pct };
+      }
+    };
+
+    const reservasService = {
+      getAll() { return [...db.data.reservas].sort((a, b) => b.data_reserva.localeCompare(a.data_reserva)); },
+      getById(id) { return db.data.reservas.find(r => r.id === id); },
+      getByCliente(clienteId) { return db.data.reservas.filter(r => r.cliente_id === clienteId); },
+      getByViagem(viagemId) { return db.data.reservas.filter(r => r.viagem_id === viagemId); },
+      validateSeat(viagemId, poltrona, ignoreReservaId = null) {
+        if (poltrona === null || poltrona === undefined || poltrona === '') return null;
+        const seatNum = parseInt(poltrona, 10);
+        const via = viagensService.getById(viagemId);
+        if (!via || isNaN(seatNum) || seatNum < 1 || seatNum > via.vagas_totais) {
+          throw new Error(`Poltrona inválida. Escolha entre 01 e ${utils.formatSeat(via ? via.vagas_totais : 0)}.`);
+        }
+        const conflict = db.data.reservas.find(
+          r => r.id !== ignoreReservaId && r.viagem_id === viagemId && Number(r.poltrona) === seatNum
+        );
+        if (conflict) {
+          throw new Error(`A poltrona ${utils.formatSeat(seatNum)} já está ocupada por outro passageiro.`);
+        }
+        return seatNum;
+      },
+      create(payload) {
+        const cli = clientesService.getById(payload.cliente_id);
+        if (!cli || !cli.ativo) throw new Error('Apenas clientes ativos podem receber novas reservas.');
+        const vagas = viagensService.getVagasInfo(payload.viagem_id);
+        if (vagas.disponiveis <= 0) throw new Error('Esta viagem não possui mais vagas disponíveis.');
+        const seatNum = this.validateSeat(payload.viagem_id, payload.poltrona);
+        const nova = {
+          id: utils.genId('res'),
+          cliente_id: payload.cliente_id,
+          viagem_id: payload.viagem_id,
+          poltrona: seatNum,
+          valor_pago: Number(payload.valor_pago),
+          status_pagamento: payload.status_pagamento,
+          descricao_reserva: payload.descricao_reserva.trim(),
+          data_reserva: utils.todayIso()
+        };
+        db.data.reservas.push(nova);
+        db.save();
+        return nova;
+      },
+      update(id, payload) {
+        const r = this.getById(id);
+        if (!r) throw new Error('Reserva não encontrada.');
+        if (payload.viagem_id !== r.viagem_id) {
+          const vagas = viagensService.getVagasInfo(payload.viagem_id);
+          if (vagas.disponiveis <= 0) throw new Error('A nova viagem selecionada não possui vagas disponíveis.');
+        }
+        const seatNum = this.validateSeat(payload.viagem_id, payload.poltrona, id);
+        Object.assign(r, {
+          viagem_id: payload.viagem_id,
+          poltrona: seatNum,
+          valor_pago: Number(payload.valor_pago),
+          status_pagamento: payload.status_pagamento,
+          descricao_reserva: payload.descricao_reserva.trim()
+        });
+        db.save();
+        return r;
+      }
+    };
+
+    /* =========================================================================
+       3. ESTADO DA INTERFACE E NAVEGAÇÃO (SPA)
+       ========================================================================= */
+    const uiState = {
+      currentView: 'dashboard',
+      clienteFilter: 'ativos',
+      viagemFilter: 'Todas',
+      passageirosViagemId: null,
+      mapaViagemId: null
+    };
+
+    const pageTitles = {
+      dashboard: 'Dashboard',
+      clientes: 'Gestão de Clientes',
+      viagens: 'Viagens e Roteiros',
+      reservas: 'Reservas e Vínculos'
+    };
+
+    function navigate(view) {
+      uiState.currentView = view;
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+      document.getElementById('pageTitle').textContent = pageTitles[view] || 'TurismoGestão';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+          active
+            ? 'bg-brand-50 text-brand-700 font-semibold'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+        }`;
+      });
+
+      toggleSidebar(false);
+      renderCurrentView();
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebarOverlay');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        ov.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        ov.classList.add('hidden');
+      }
+    }
+
+    function renderCurrentView() {
+      if (uiState.currentView === 'dashboard') renderDashboard();
+      if (uiState.currentView === 'clientes') renderClientes();
+      if (uiState.currentView === 'viagens') renderViagens();
+      if (uiState.currentView === 'reservas') renderReservas();
+    }
+
+    /* =========================================================================
+       4. HELPERS VISUAIS (Badges, Modais e Toast)
+       ========================================================================= */
+    function badgePagamento(status) {
+      const map = {
+        Pago: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        Sinal: 'bg-amber-50 text-amber-700 border-amber-200',
+        Pendente: 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[status] || 'bg-slate-100 text-slate-700 border-slate-200'}">${utils.escapeHtml(status)}</span>`;
+    }
+
+    function badgeViagemStatus(status) {
+      const map = {
+        Ativa: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        Finalizada: 'bg-slate-100 text-slate-600 border-slate-200',
+        Cancelada: 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[status] || 'bg-slate-100 text-slate-600'}">${utils.escapeHtml(status)}</span>`;
+    }
+
+    function badgeClienteStatus(ativo) {
+      return ativo
+        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Ativo</span>`
+        : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Inativo</span>`;
+    }
+
+    function badgeDocPendente(label) {
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">⚠ ${utils.escapeHtml(label)}</span>`;
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('modal-hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('modal-hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      const icon = type === 'success'
+        ? `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>`
+        : `<span class="w-2 h-2 rounded-full bg-rose-400"></span>`;
+      inner.innerHTML = `${icon}<span>${utils.escapeHtml(message)}</span>`;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    let confirmActionCallback = null;
+    function openConfirm({ title, message, confirmLabel, variant = 'danger', onConfirm }) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const btn = document.getElementById('confirmBtnAction');
+      const icon = document.getElementById('confirmIcon');
+      btn.textContent = confirmLabel;
+
+      if (variant === 'danger') {
+        btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-sm';
+        icon.className = 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-rose-50 text-rose-600';
+        icon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`;
+      } else {
+        btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm';
+        icon.className = 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-emerald-50 text-emerald-600';
+        icon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+      }
+
+      confirmActionCallback = onConfirm;
+      btn.onclick = () => {
+        if (confirmActionCallback) confirmActionCallback();
+        closeModal('modalConfirm');
+      };
+      openModal('modalConfirm');
+    }
+
+    /* =========================================================================
+       5. RENDERIZAÇÃO: DASHBOARD
+       ========================================================================= */
+    function renderDashboard() {
+      const clientesAtivos = clientesService.getAll().filter(c => c.ativo).length;
+      const viagensAtivasList = viagensService.getAll().filter(v => v.status === 'Ativa');
+      const vagasDisponiveis = viagensAtivasList.reduce((acc, v) => acc + viagensService.getVagasInfo(v.id).disponiveis, 0);
+      const receitaTotal = reservasService.getAll().reduce((acc, r) => acc + Number(r.valor_pago || 0), 0);
+
+      document.getElementById('dashboardKpis').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Clientes Ativos</p>
+          <p class="text-2xl font-bold text-slate-900 mt-2">${clientesAtivos}</p>
+          <p class="text-xs text-slate-500 mt-1">Total com histórico: ${db.data.clientes.length}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Viagens Ativas</p>
+          <p class="text-2xl font-bold text-slate-900 mt-2">${viagensAtivasList.length}</p>
+          <p class="text-xs text-slate-500 mt-1">Total cadastradas: ${db.data.viagens.length}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Vagas Disponíveis</p>
+          <p class="text-2xl font-bold text-brand-600 mt-2">${vagasDisponiveis}</p>
+          <p class="text-xs text-slate-500 mt-1">Somando viagens ativas</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Receita em Reservas</p>
+          <p class="text-2xl font-bold text-emerald-600 mt-2">${utils.formatCurrency(receitaTotal)}</p>
+          <p class="text-xs text-slate-500 mt-1">${db.data.reservas.length} reservas registradas</p>
+        </div>
+      `;
+
+      const tripsEl = document.getElementById('dashboardTrips');
+      if (viagensAtivasList.length === 0) {
+        tripsEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">Nenhuma viagem ativa no momento.</div>`;
+      } else {
+        tripsEl.innerHTML = viagensAtivasList.slice(0, 4).map(v => {
+          const info = viagensService.getVagasInfo(v.id);
+          return `
+            <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-semibold text-slate-900 truncate">${utils.escapeHtml(v.titulo)}</h3>
+                  ${badgeViagemStatus(v.status)}
+                </div>
+                <p class="text-xs text-slate-500 mt-1 truncate">${utils.escapeHtml(v.rota)}</p>
+                <p class="text-xs text-slate-600 font-medium mt-1">${utils.formatDate(v.data_saida)} a ${utils.formatDate(v.data_retorno)} • ${utils.formatCurrency(v.valor_padrao)}</p>
+              </div>
+              <div class="sm:w-44 shrink-0">
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-slate-500 font-medium">Ocupação</span>
+                  <span class="font-semibold text-slate-800">${info.ocupadas}/${info.totais}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-brand-600 rounded-full" style="width:${info.pct}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const resEl = document.getElementById('dashboardReservations');
+      const recentes = reservasService.getAll().slice(0, 5);
+      if (recentes.length === 0) {
+        resEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">Nenhuma reserva registrada.</div>`;
+      } else {
+        resEl.innerHTML = recentes.map(r => {
+          const cli = clientesService.getById(r.cliente_id);
+          const via = viagensService.getById(r.viagem_id);
+          return `
+            <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900 truncate">${utils.escapeHtml(cli ? cli.nome : 'Cliente')}</p>
+                <p class="text-xs text-slate-500 truncate">${utils.escapeHtml(via ? via.titulo : 'Viagem')}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-sm font-semibold text-slate-900">${utils.formatCurrency(r.valor_pago)}</p>
+                <div class="mt-0.5">${badgePagamento(r.status_pagamento)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    /* =========================================================================
+       6. RENDERIZAÇÃO E AÇÕES: CLIENTES
+       ========================================================================= */
+    function setClienteFilter(filter) {
+      uiState.clienteFilter = filter;
+      renderClientes();
+    }
+
+    function renderClientes() {
+      document.querySelectorAll('.cfilter-btn').forEach(btn => {
+        const active = btn.dataset.cfilter === uiState.clienteFilter;
+        btn.className = `cfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+
+      const query = (document.getElementById('clienteSearch').value || '').trim().toLowerCase();
+      const queryDigits = query.replace(/\D/g, '');
+      let list = clientesService.getAll();
+
+      if (uiState.clienteFilter === 'ativos') list = list.filter(c => c.ativo);
+      if (uiState.clienteFilter === 'inativos') list = list.filter(c => !c.ativo);
+      if (uiState.clienteFilter === 'pendentes') list = list.filter(c => clientesService.hasDocPending(c));
+
+      if (query) {
+        list = list.filter(c => {
+          const matchText =
+            c.nome.toLowerCase().includes(query) ||
+            (c.rg && c.rg.toLowerCase().includes(query)) ||
+            (c.cpf && c.cpf.toLowerCase().includes(query));
+          const matchDigits = queryDigits.length > 0 && (
+            (c.rg && c.rg.replace(/\D/g, '').includes(queryDigits)) ||
+            (c.cpf && c.cpf.replace(/\D/g, '').includes(queryDigits))
+          );
+          return matchText || matchDigits;
+        });
+      }
+
+      const tbody = document.getElementById('clientesTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-5 py-10 text-center text-slate-500">Nenhum cliente encontrado com os filtros atuais.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(c => {
+        const reservas = reservasService.getByCliente(c.id);
+        const totalPago = reservas.reduce((acc, r) => acc + Number(r.valor_pago || 0), 0);
+        const age = utils.calcAge(c.data_nascimento);
+        return `
+          <tr class="hover:bg-slate-50/70 transition-colors ${!c.ativo ? 'opacity-75' : ''}">
+            <td class="px-5 py-3.5">
+              <p class="font-semibold text-slate-900">${utils.escapeHtml(c.nome)}</p>
+              ${c.email ? `<p class="text-xs text-slate-500">${utils.escapeHtml(c.email)}</p>` : ''}
+            </td>
+            <td class="px-4 py-3.5 text-slate-700 whitespace-nowrap space-y-1">
+              <div>${c.rg ? `<span class="font-medium text-xs">RG: ${utils.escapeHtml(c.rg)}</span>` : badgeDocPendente('RG pendente')}</div>
+              <div>${c.cpf ? `<span class="text-xs text-slate-500">CPF: ${utils.escapeHtml(c.cpf)}</span>` : badgeDocPendente('CPF pendente')}</div>
+            </td>
+            <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+              ${c.data_nascimento
+                ? `<p class="text-xs font-medium text-slate-700">${utils.formatDate(c.data_nascimento)}</p>${age !== null ? `<p class="text-[11px] text-slate-400">${age} anos</p>` : ''}`
+                : `<span class="text-xs text-slate-400">-</span>`
+              }
+            </td>
+            <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap">${utils.escapeHtml(c.telefone || '-')}</td>
+            <td class="px-4 py-3.5">${badgeClienteStatus(c.ativo)}</td>
+            <td class="px-4 py-3.5 text-center font-semibold text-slate-700">${reservas.length}</td>
+            <td class="px-4 py-3.5 text-right font-semibold text-slate-900 whitespace-nowrap">${utils.formatCurrency(totalPago)}</td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1.5">
+              <button onclick="openHistoricoModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 transition-colors">Histórico</button>
+              <button onclick="openClienteModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Editar</button>
+              ${c.ativo
+                ? `<button onclick="toggleClienteAtivoConfirm('${c.id}', false)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 transition-colors">Desativar</button>`
+                : `<button onclick="toggleClienteAtivoConfirm('${c.id}', true)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors">Reativar</button>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openClienteModal(id = null) {
+      document.getElementById('formCliente').reset();
+      document.getElementById('clienteId').value = id || '';
+      document.getElementById('clienteFormError').classList.add('hidden');
+
+      if (id) {
+        const c = clientesService.getById(id);
+        document.getElementById('modalClienteTitle').textContent = 'Editar Cliente';
+        document.getElementById('clienteNome').value = c.nome;
+        document.getElementById('clienteRg').value = formatRgValue(c.rg);
+        document.getElementById('clienteCpf').value = formatCpfValue(c.cpf || '');
+        document.getElementById('clienteNascimento').value = c.data_nascimento || '';
+        document.getElementById('clienteTelefone').value = c.telefone || '';
+        document.getElementById('clienteEmail').value = c.email || '';
+        document.getElementById('clienteObs').value = c.observacoes || '';
+      } else {
+        document.getElementById('modalClienteTitle').textContent = 'Novo Cliente';
+      }
+      openModal('modalCliente');
+    }
+
+    function saveCliente(e) {
+      e.preventDefault();
+      const id = document.getElementById('clienteId').value;
+      const payload = {
+        nome: document.getElementById('clienteNome').value,
+        rg: document.getElementById('clienteRg').value,
+        cpf: document.getElementById('clienteCpf').value,
+        data_nascimento: document.getElementById('clienteNascimento').value,
+        telefone: document.getElementById('clienteTelefone').value,
+        email: document.getElementById('clienteEmail').value,
+        observacoes: document.getElementById('clienteObs').value
+      };
+      const errBox = document.getElementById('clienteFormError');
+      try {
+        if (id) {
+          clientesService.update(id, payload);
+          showToast('Cliente atualizado com sucesso!');
+        } else {
+          clientesService.create(payload);
+          showToast('Cliente cadastrado com sucesso!');
+        }
+        closeModal('modalCliente');
+        renderCurrentView();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function toggleClienteAtivoConfirm(id, ativar) {
+      const cli = clientesService.getById(id);
+      if (!cli) return;
+      openConfirm({
+        title: ativar ? 'Reativar cliente?' : 'Desativar cliente?',
+        message: ativar
+          ? `Deseja reativar "${cli.nome}"? Ele voltará a aparecer como ativo e poderá ser vinculado a novas viagens.`
+          : `Deseja desativar "${cli.nome}"? Ele não será excluído do banco — todo o histórico de viagens e valores pagos permanecerá salvo.`,
+        confirmLabel: ativar ? 'Reativar' : 'Desativar',
+        variant: ativar ? 'success' : 'danger',
+        onConfirm: () => {
+          clientesService.setAtivo(id, ativar);
+          showToast(ativar ? 'Cliente reativado!' : 'Cliente desativado (histórico preservado).');
+          renderCurrentView();
+        }
+      });
+    }
+
+    function openHistoricoModal(clienteId) {
+      const c = clientesService.getById(clienteId);
+      if (!c) return;
+      const reservas = reservasService.getByCliente(clienteId);
+      const totalPago = reservas.reduce((acc, r) => acc + Number(r.valor_pago || 0), 0);
+      const age = utils.calcAge(c.data_nascimento);
+      const docPendente = clientesService.hasDocPending(c);
+
+      document.getElementById('historicoNome').textContent = c.nome;
+      document.getElementById('historicoSub').textContent =
+        `RG: ${c.rg || 'Pendente'} • CPF: ${c.cpf || 'Pendente'}${c.data_nascimento ? ` • Nasc.: ${utils.formatDate(c.data_nascimento)}${age !== null ? ` (${age} anos)` : ''}` : ''} • Tel: ${c.telefone || 'Não informado'}`;
+
+      const body = document.getElementById('historicoBody');
+      body.innerHTML = `
+        ${docPendente ? `
+          <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-800 flex flex-wrap items-center justify-between gap-2">
+            <span><strong>Documentação pendente:</strong> ${!c.rg ? 'RG não informado' : ''}${!c.rg && !c.cpf ? ' e ' : ''}${!c.cpf ? 'CPF não informado' : ''}.</span>
+            <button onclick="closeModal('modalHistorico'); openClienteModal('${c.id}')" class="font-semibold underline hover:text-amber-900">Completar cadastro</button>
+          </div>` : ''
+        }
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 rounded-xl p-4 border border-slate-200">
+          <div class="flex items-center gap-3">
+            ${badgeClienteStatus(c.ativo)}
+            <span class="text-sm text-slate-600">${reservas.length} viagem(ns) registrada(s)</span>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-slate-500 block">Total pago no histórico</span>
+            <span class="text-lg font-bold text-emerald-700">${utils.formatCurrency(totalPago)}</span>
+          </div>
+        </div>
+        ${c.observacoes ? `
+          <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-3.5 text-sm text-slate-700">
+            <strong class="text-xs uppercase text-amber-800 block mb-1">Observações do cliente</strong>
+            ${utils.escapeHtml(c.observacoes)}
+          </div>` : ''
+        }
+        <div>
+          <h4 class="text-sm font-bold text-slate-900 mb-3">Viagens realizadas / reservadas</h4>
+          ${reservas.length === 0
+            ? `<p class="text-sm text-slate-500 bg-slate-50 rounded-xl p-6 text-center border border-dashed border-slate-200">Este cliente ainda não possui reservas registradas.</p>`
+            : `<div class="border border-slate-200 rounded-xl overflow-x-auto">
+                <table class="w-full text-left text-sm border-collapse">
+                  <thead class="bg-slate-50 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200">
+                    <tr>
+                      <th class="px-4 py-2.5">Viagem</th>
+                      <th class="px-4 py-2.5">Poltrona</th>
+                      <th class="px-4 py-2.5">Valor Pago</th>
+                      <th class="px-4 py-2.5">Status</th>
+                      <th class="px-4 py-2.5">Descrição</th>
+                      <th class="px-4 py-2.5 text-right">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${reservas.map(r => {
+                      const via = viagensService.getById(r.viagem_id);
+                      return `
+                        <tr>
+                          <td class="px-4 py-3 font-medium text-slate-900">${utils.escapeHtml(via ? via.titulo : 'Viagem')}</td>
+                          <td class="px-4 py-3 whitespace-nowrap">${r.poltrona ? `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">Polt. ${utils.formatSeat(r.poltrona)}</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
+                          <td class="px-4 py-3 font-semibold whitespace-nowrap">${utils.formatCurrency(r.valor_pago)}</td>
+                          <td class="px-4 py-3">${badgePagamento(r.status_pagamento)}</td>
+                          <td class="px-4 py-3 text-slate-600 text-xs max-w-[200px]">${utils.escapeHtml(r.descricao_reserva || '-')}</td>
+                          <td class="px-4 py-3 text-right">
+                            <button onclick="closeModal('modalHistorico'); openReservaModal('${r.id}')" class="text-xs font-semibold text-brand-600 hover:underline">Editar</button>
+                          </td>
+                        </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>`
+          }
+        </div>
+      `;
+      openModal('modalHistorico');
+    }
+
+    /* =========================================================================
+       7. RENDERIZAÇÃO E AÇÕES: VIAGENS
+       ========================================================================= */
+    function setViagemFilter(filter) {
+      uiState.viagemFilter = filter;
+      renderViagens();
+    }
+
+    function renderViagens() {
+      document.querySelectorAll('.vfilter-btn').forEach(btn => {
+        const active = btn.dataset.vfilter === uiState.viagemFilter;
+        btn.className = `vfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+
+      let list = viagensService.getAll();
+      if (uiState.viagemFilter !== 'Todas') list = list.filter(v => v.status === uiState.viagemFilter);
+
+      const grid = document.getElementById('viagensGrid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Nenhuma viagem encontrada para este filtro.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(v => {
+        const info = viagensService.getVagasInfo(v.id);
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden hover:shadow-md transition-shadow">
+            <div class="p-5 flex-1 flex flex-col">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h3 class="font-bold text-slate-900 text-base leading-snug">${utils.escapeHtml(v.titulo)}</h3>
+                ${badgeViagemStatus(v.status)}
+              </div>
+              <p class="text-xs text-slate-500 mb-3 flex items-start gap-1.5">
+                <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span>${utils.escapeHtml(v.rota)}</span>
+              </p>
+              <p class="text-xs text-slate-600 line-clamp-2 mb-4">${utils.escapeHtml(v.descricao || 'Sem descrição adicional.')}</p>
+
+              <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs mb-4 mt-auto">
+                <div>
+                  <span class="text-slate-400 block">Período</span>
+                  <span class="font-semibold text-slate-800">${utils.formatDate(v.data_saida)} – ${utils.formatDate(v.data_retorno)}</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-slate-400 block">Valor padrão</span>
+                  <span class="font-bold text-slate-900 text-sm">${utils.formatCurrency(v.valor_padrao)}</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="font-medium text-slate-600">Vagas ocupadas</span>
+                  <span class="font-bold ${info.disponiveis === 0 ? 'text-rose-600' : 'text-slate-900'}">${info.ocupadas} / ${info.totais} <span class="font-normal text-slate-500">(${info.disponiveis} livres)</span></span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full ${info.disponiveis === 0 ? 'bg-rose-500' : 'bg-brand-600'}" style="width:${info.pct}%"></div>
+                </div>
+              </div>
+            <div class="px-5 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <button onclick="openMapaOnibusModal('${v.id}')" class="py-2 px-3 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-colors">Mapa do Ônibus</button>
+              <button onclick="openPassageirosModal('${v.id}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 transition-colors">Passageiros</button>
+              <button onclick="openViagemModal('${v.id}')" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition-colors">Editar</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openViagemModal(id = null) {
+      document.getElementById('formViagem').reset();
+      document.getElementById('viagemId').value = id || '';
+      document.getElementById('viagemFormError').classList.add('hidden');
+
+      if (id) {
+        const v = viagensService.getById(id);
+        document.getElementById('modalViagemTitle').textContent = 'Editar Viagem';
+        document.getElementById('viagemTitulo').value = v.titulo;
+        document.getElementById('viagemRota').value = v.rota;
+        document.getElementById('viagemSaida').value = v.data_saida;
+        document.getElementById('viagemRetorno').value = v.data_retorno;
+        document.getElementById('viagemValor').value = v.valor_padrao;
+        document.getElementById('viagemVagas').value = v.vagas_totais;
+        document.getElementById('viagemStatus').value = v.status;
+        document.getElementById('viagemDescricao').value = v.descricao || '';
+      } else {
+        document.getElementById('modalViagemTitle').textContent = 'Nova Viagem';
+        document.getElementById('viagemStatus').value = 'Ativa';
+      }
+      openModal('modalViagem');
+    }
+
+    function saveViagem(e) {
+      e.preventDefault();
+      const id = document.getElementById('viagemId').value;
+      const payload = {
+        titulo: document.getElementById('viagemTitulo').value,
+        rota: document.getElementById('viagemRota').value,
+        data_saida: document.getElementById('viagemSaida').value,
+        data_retorno: document.getElementById('viagemRetorno').value,
+        valor_padrao: document.getElementById('viagemValor').value,
+        vagas_totais: document.getElementById('viagemVagas').value,
+        status: document.getElementById('viagemStatus').value,
+        descricao: document.getElementById('viagemDescricao').value
+      };
+      const errBox = document.getElementById('viagemFormError');
+      try {
+        if (id) {
+          viagensService.update(id, payload);
+          showToast('Viagem atualizada com sucesso!');
+        } else {
+          viagensService.create(payload);
+          showToast('Nova viagem criada!');
+        }
+        closeModal('modalViagem');
+        renderCurrentView();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function openPassageirosModal(viagemId) {
+      uiState.passageirosViagemId = viagemId;
+      const v = viagensService.getById(viagemId);
+      if (!v) return;
+      const info = viagensService.getVagasInfo(viagemId);
+      const reservas = reservasService.getByViagem(viagemId);
+
+      document.getElementById('passageirosTitulo').textContent = v.titulo;
+      document.getElementById('passageirosSub').textContent = `${info.ocupadas}/${info.totais} vagas ocupadas • ${info.disponiveis} disponíveis • Valor padrão: ${utils.formatCurrency(v.valor_padrao)}`;
+
+      document.getElementById('btnAddPassageiro').onclick = () => {
+        closeModal('modalPassageiros');
+        openReservaModal(null, viagemId);
+      };
+      document.getElementById('btnOpenMapaFromPassageiros').onclick = () => {
+        closeModal('modalPassageiros');
+        openMapaOnibusModal(viagemId);
+      };
+
+      const body = document.getElementById('passageirosBody');
+      if (reservas.length === 0) {
+        body.innerHTML = `<div class="text-center py-8 text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">Nenhum passageiro vinculado a esta viagem ainda.</div>`;
+      } else {
+        body.innerHTML = `
+          <div class="border border-slate-200 rounded-xl overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead class="bg-slate-50 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5">Poltrona</th>
+                  <th class="px-4 py-2.5">Passageiro</th>
+                  <th class="px-4 py-2.5">RG / CPF</th>
+                  <th class="px-4 py-2.5">Valor Pago</th>
+                  <th class="px-4 py-2.5">Pagamento</th>
+                  <th class="px-4 py-2.5">Nota</th>
+                  <th class="px-4 py-2.5 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${reservas.map(r => {
+                  const cli = clientesService.getById(r.cliente_id);
+                  return `
+                    <tr>
+                      <td class="px-4 py-3 whitespace-nowrap">${r.poltrona ? `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200/70">Polt. ${utils.formatSeat(r.poltrona)}</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
+                      <td class="px-4 py-3 font-medium text-slate-900">
+                        ${utils.escapeHtml(cli ? cli.nome : 'Cliente')}
+                        ${cli && !cli.ativo ? '<span class="ml-1.5 text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Inativo</span>' : ''}
+                      </td>
+                      <td class="px-4 py-3 text-slate-600 whitespace-nowrap text-xs space-y-0.5">
+                        <div>${cli && cli.rg ? `RG: ${utils.escapeHtml(cli.rg)}` : badgeDocPendente('RG pendente')}</div>
+                        <div>${cli && cli.cpf ? `<span class="text-slate-400">CPF: ${utils.escapeHtml(cli.cpf)}</span>` : badgeDocPendente('CPF pendente')}</div>
+                      </td>
+                      <td class="px-4 py-3 font-semibold whitespace-nowrap">${utils.formatCurrency(r.valor_pago)}</td>
+                      <td class="px-4 py-3">${badgePagamento(r.status_pagamento)}</td>
+                      <td class="px-4 py-3 text-xs text-slate-600 max-w-[180px]">${utils.escapeHtml(r.descricao_reserva || '-')}</td>
+                      <td class="px-4 py-3 text-right">
+                        <button onclick="closeModal('modalPassageiros'); openReservaModal('${r.id}')" class="text-xs font-semibold text-brand-600 hover:underline">Editar</button>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      openModal('modalPassageiros');
+    }
+
+    /* =========================================================================
+       7.1 MAPA VISUAL DE POLTRONAS DO ÔNIBUS (PLANILHA DD 54 LUGARES)
+       ========================================================================= */
+    function openMapaOnibusModal(viagemId, selectedSeat = null) {
+      uiState.mapaViagemId = viagemId;
+      const v = viagensService.getById(viagemId);
+      if (!v) return;
+      const reservas = reservasService.getByViagem(viagemId);
+      const seatMap = new Map();
+      reservas.forEach(r => {
+        if (r.poltrona) seatMap.set(Number(r.poltrona), r);
+      });
+
+      const totalLugaresMapa = Math.max(54, v.vagas_totais);
+      const ocupadasMapa = seatMap.size;
+      document.getElementById('mapaTitulo').textContent = `Planilha DD 54 Lugares — ${v.titulo}`;
+      document.getElementById('mapaSub').textContent = `${ocupadasMapa} / ${v.vagas_totais} poltronas atribuídas • ${reservas.length} passageiro(s) vinculado(s) • Valor padrão: ${utils.formatCurrency(v.valor_padrao)}`;
+
+      document.getElementById('btnMapaNovaReserva').onclick = () => {
+        closeModal('modalMapaOnibus');
+        openReservaModal(null, viagemId);
+      };
+
+      const renderCell = (num, align = 'left') => {
+        if (!num || num > totalLugaresMapa) {
+          return `<div class="h-10 bg-slate-50 border border-slate-200"></div>`;
+        }
+        const r = seatMap.get(num);
+        const isSelected = selectedSeat === num;
+        const numLabel = `<span class="font-bold text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 shrink-0">${num}</span>`;
+
+        if (!r) {
+          return `
+            <button type="button"
+              onclick="onSeatClick('${viagemId}', ${num})"
+              title="Poltrona ${utils.formatSeat(num)} — Livre (clique para reservar)"
+              class="w-full h-10 px-1.5 border border-slate-300 bg-white hover:bg-emerald-50 flex items-center gap-1.5 transition-all ${align === 'right' ? 'flex-row-reverse text-right' : 'text-left'} ${isSelected ? 'ring-2 ring-inset ring-emerald-500 z-10' : ''}">
+              ${numLabel}
+              <span class="text-[10px] font-medium text-emerald-600/80 truncate flex-1">Livre</span>
+            </button>`;
+        }
+
+        const cli = clientesService.getById(r.cliente_id);
+        const shortName = cli ? cli.nome.split(' ').slice(0, 2).join(' ') : 'Cliente';
+        const colorCls =
+          r.status_pagamento === 'Pago'
+            ? 'bg-brand-600 hover:bg-brand-700 text-white border-brand-700'
+            : r.status_pagamento === 'Sinal'
+            ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600'
+            : 'bg-rose-500 hover:bg-rose-600 text-white border-rose-600';
+
+        return `
+          <button type="button"
+            onclick="onSeatClick('${viagemId}', ${num})"
+            title="Poltrona ${utils.formatSeat(num)} — ${utils.escapeHtml(cli ? cli.nome : 'Cliente')} (${r.status_pagamento})"
+            class="w-full h-10 px-1.5 border ${colorCls} flex items-center gap-1.5 transition-all ${align === 'right' ? 'flex-row-reverse text-right' : 'text-left'} ${isSelected ? 'ring-2 ring-inset ring-slate-900 z-10' : ''}">
+            <span class="font-bold text-xs px-1.5 py-0.5 rounded bg-black/20 text-white shrink-0">${num}</span>
+            <span class="text-[10px] font-semibold truncate flex-1">${utils.escapeHtml(shortName)}</span>
+          </button>`;
+      };
+
+      // Piso de Cima - Leito Turismo (1 a 46)
+      const upperRows = [
+        [1, 2, 4, 3],
+        [5, 6, 8, 7],
+        [9, 10, 12, 11],
+        [13, 14, 'ESCADA', null],
+        [15, 16, 'ESCADA_CONT', null],
+        [17, 18, 20, 19],
+        [21, 22, 24, 23],
+        [25, 26, 28, 27],
+        [29, 30, 32, 31],
+        [33, 34, 36, 35],
+        [37, 38, 40, 39],
+        [41, 42, 44, 43],
+        [45, 46, 'BAR_WC', null]
+      ];
+
+      const upperHtml = upperRows.map(([l1, l2, r1, r2]) => {
+        if (r1 === 'ESCADA') {
+          return `
+            <div class="grid grid-cols-12">
+              <div class="col-span-3">${renderCell(l1, 'left')}</div>
+              <div class="col-span-2">${renderCell(l2, 'right')}</div>
+              <div class="col-span-1 bg-red-600"></div>
+              <div class="col-span-6 row-span-2 bg-red-600 text-white font-bold text-lg tracking-wider flex items-center justify-center border border-red-700" style="grid-row: span 2 / span 2;">
+                ESCADA
+              </div>
+            </div>`;
+        }
+        if (r1 === 'ESCADA_CONT') {
+          return `
+            <div class="grid grid-cols-12">
+              <div class="col-span-3">${renderCell(l1, 'left')}</div>
+              <div class="col-span-2">${renderCell(l2, 'right')}</div>
+              <div class="col-span-1 bg-red-600"></div>
+            </div>`;
+        }
+        if (r1 === 'BAR_WC') {
+          return `
+            <div class="grid grid-cols-12">
+              <div class="col-span-3">${renderCell(l1, 'left')}</div>
+              <div class="col-span-2">${renderCell(l2, 'right')}</div>
+              <div class="col-span-2 bg-white border border-slate-300 text-red-600 font-bold text-xs flex items-center justify-center">BAR</div>
+              <div class="col-span-5 bg-white border border-slate-300 text-red-600 font-bold text-sm flex items-center justify-center">WC</div>
+            </div>`;
+        }
+        return `
+          <div class="grid grid-cols-12">
+            <div class="col-span-3">${renderCell(l1, 'left')}</div>
+            <div class="col-span-2">${renderCell(l2, 'right')}</div>
+            <div class="col-span-1 bg-red-600"></div>
+            <div class="col-span-2">${renderCell(r1, 'left')}</div>
+            <div class="col-span-4">${renderCell(r2, 'right')}</div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('busContainer').innerHTML = `
+        <!-- Cabeçalho -->
+        <div class="bg-slate-900 text-white text-center py-2 font-bold text-sm tracking-wide border-b border-slate-800">
+          PLANILHA DD 54 LUGARES
+        </div>
+        <div class="bg-slate-100 text-slate-900 text-center py-1.5 font-bold text-xs tracking-wider border-b-2 border-slate-800">
+          PISO DE CIMA - LEITO TURISMO
+        </div>
+
+        <!-- Grade Piso de Cima (envolve ESCADA em 2 linhas corretamente) -->
+        <div class="divide-y divide-slate-200">${upperHtml}</div>
+
+        <!-- Separador Piso de Baixo -->
+        <div class="bg-slate-100 text-slate-900 text-center py-1.5 font-bold text-xs tracking-wider border-y-2 border-slate-800">
+          PARTE DEBAIXO DD CABINE CAMA
+        </div>
+
+        <!-- Parte Debaixo (47 a 54) -->
+        <div class="divide-y divide-slate-200">
+          <div class="grid grid-cols-12">
+            <div class="col-span-3">${renderCell(47, 'left')}</div>
+            <div class="col-span-2">${renderCell(48, 'right')}</div>
+            <div class="col-span-1 bg-red-600"></div>
+            <div class="col-span-6 bg-red-600 text-white font-bold text-xs tracking-wider flex items-center justify-center border border-red-700">
+              ENTRADA
+            </div>
+          </div>
+          <div class="grid grid-cols-12">
+            <div class="col-span-3">${renderCell(49, 'left')}</div>
+            <div class="col-span-2">${renderCell(50, 'right')}</div>
+            <div class="col-span-1 bg-red-600"></div>
+            <div class="col-span-6">${renderCell(51, 'right')}</div>
+          </div>
+          <div class="grid grid-cols-12">
+            <div class="col-span-3">${renderCell(53, 'left')}</div>
+            <div class="col-span-2">${renderCell(54, 'right')}</div>
+            <div class="col-span-1 bg-red-600"></div>
+            <div class="col-span-6">${renderCell(52, 'right')}</div>
+          </div>
+        </div>
+
+        <!-- Rodapé Bagageiro e Geladeira -->
+        <div class="grid grid-cols-12 border-t-2 border-slate-800 text-xs font-bold text-slate-900">
+          <div class="col-span-6 bg-amber-400 text-center py-2 border-r border-slate-800 tracking-wide">BAGAGEIRO</div>
+          <div class="col-span-6 bg-amber-400 text-center py-2 tracking-wide">Geladeira</div>
+        </div>
+      `;
+
+      renderMapaSeatDetail(viagemId, selectedSeat, seatMap);
+      openModal('modalMapaOnibus');
+    }
+
+    function onSeatClick(viagemId, seatNum) {
+      const reservas = reservasService.getByViagem(viagemId);
+      const occupied = reservas.find(r => Number(r.poltrona) === seatNum);
+      if (!occupied) {
+        closeModal('modalMapaOnibus');
+        openReservaModal(null, viagemId, seatNum);
+        return;
+      }
+      openMapaOnibusModal(viagemId, seatNum);
+    }
+
+    function renderMapaSeatDetail(viagemId, selectedSeat, seatMap) {
+      const wrapper = document.getElementById('mapaSeatDetailWrapper');
+      const busCol = document.getElementById('busCol');
+      const panel = document.getElementById('mapaSeatDetail');
+
+      if (!selectedSeat || !seatMap.has(selectedSeat)) {
+        wrapper.classList.add('hidden');
+        busCol.classList.remove('lg:col-span-8');
+        busCol.classList.add('lg:col-span-12');
+        panel.innerHTML = '';
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      busCol.classList.remove('lg:col-span-12');
+      busCol.classList.add('lg:col-span-8');
+
+      const r = seatMap.get(selectedSeat);
+      const cli = clientesService.getById(r.cliente_id);
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Poltrona selecionada</span>
+              <h4 class="text-2xl font-bold text-slate-900">Poltrona ${utils.formatSeat(selectedSeat)}</h4>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${badgePagamento(r.status_pagamento)}
+              <button type="button" onclick="openMapaOnibusModal('${viagemId}', null)" title="Fechar detalhes" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Passageiro</p>
+            <p class="text-base font-bold text-slate-900">${utils.escapeHtml(cli ? cli.nome : 'Cliente')}</p>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              ${cli && cli.rg ? `<span class="text-xs text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-lg">RG: ${utils.escapeHtml(cli.rg)}</span>` : badgeDocPendente('RG pendente')}
+              ${cli && cli.cpf ? `<span class="text-xs text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-lg">CPF: ${utils.escapeHtml(cli.cpf)}</span>` : badgeDocPendente('CPF pendente')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 bg-white rounded-xl p-3 border border-slate-200">
+            <div>
+              <span class="text-[11px] text-slate-500 block">Valor pago</span>
+              <span class="text-sm font-bold text-slate-900">${utils.formatCurrency(r.valor_pago)}</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-500 block">Data da reserva</span>
+              <span class="text-sm font-semibold text-slate-700">${utils.formatDate(r.data_reserva)}</span>
+            </div>
+          </div>
+          ${r.descricao_reserva ? `
+            <div class="text-xs text-slate-600 bg-white rounded-xl p-3 border border-slate-200">
+              <strong class="text-slate-700 block mb-0.5">Descrição / Nota</strong>
+              ${utils.escapeHtml(r.descricao_reserva)}
+            </div>` : ''
+          }
+          <div class="pt-1 flex flex-col gap-2">
+            <button onclick="closeModal('modalMapaOnibus'); openReservaModal('${r.id}')" class="w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-colors">
+              Editar Reserva / Trocar Poltrona
+            </button>
+          </div>
+        </div>`;
+    }
+
+    /* =========================================================================
+       8. RENDERIZAÇÃO E AÇÕES: RESERVAS (VÍNCULOS)
+       ========================================================================= */
+    function renderReservas() {
+      const q = (document.getElementById('reservaSearch').value || '').trim().toLowerCase();
+      const qDigits = q.replace(/\D/g, '');
+      const statusFilter = document.getElementById('reservaStatusFilter').value;
+
+      let list = reservasService.getAll();
+      if (statusFilter !== 'Todos') list = list.filter(r => r.status_pagamento === statusFilter);
+      if (q) {
+        list = list.filter(r => {
+          const cli = clientesService.getById(r.cliente_id);
+          const via = viagensService.getById(r.viagem_id);
+          const textMatch =
+            (cli && (
+              cli.nome.toLowerCase().includes(q) ||
+              (cli.rg && cli.rg.toLowerCase().includes(q)) ||
+              (cli.cpf && cli.cpf.toLowerCase().includes(q))
+            )) ||
+            (via && via.titulo.toLowerCase().includes(q));
+          const digitsMatch = qDigits.length > 0 && cli && (
+            (cli.rg && cli.rg.replace(/\D/g, '').includes(qDigits)) ||
+            (cli.cpf && cli.cpf.replace(/\D/g, '').includes(qDigits))
+          );
+          return textMatch || digitsMatch;
+        });
+      }
+
+      const tbody = document.getElementById('reservasTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">Nenhuma reserva encontrada.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        const cli = clientesService.getById(r.cliente_id);
+        const via = viagensService.getById(r.viagem_id);
+        return `
+          <tr class="hover:bg-slate-50/70 transition-colors">
+            <td class="px-5 py-3.5">
+              <p class="font-semibold text-slate-900">${utils.escapeHtml(cli ? cli.nome : 'Cliente')}</p>
+              <div class="flex flex-wrap gap-1 mt-1">
+                ${cli && cli.rg ? `<span class="text-xs text-slate-500">RG: ${utils.escapeHtml(cli.rg)}</span>` : badgeDocPendente('RG pendente')}
+                ${cli && cli.cpf ? `<span class="text-xs text-slate-500">• CPF: ${utils.escapeHtml(cli.cpf)}</span>` : badgeDocPendente('CPF pendente')}
+              </div>
+            </td>
+            <td class="px-4 py-3.5 font-medium text-slate-700">
+              <p>${utils.escapeHtml(via ? via.titulo : 'Viagem')}</p>
+              ${r.poltrona ? `<span class="inline-flex mt-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-brand-50 text-brand-700 border border-brand-200/70">Polt. ${utils.formatSeat(r.poltrona)}</span>` : `<span class="text-[11px] text-slate-400 block mt-0.5">Sem poltrona</span>`}
+            </td>
+            <td class="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">${utils.formatCurrency(r.valor_pago)}</td>
+            <td class="px-4 py-3.5">${badgePagamento(r.status_pagamento)}</td>
+            <td class="px-4 py-3.5 text-xs text-slate-600 max-w-[240px]">${utils.escapeHtml(r.descricao_reserva || '-')}</td>
+            <td class="px-4 py-3.5 text-xs text-slate-500 whitespace-nowrap">${utils.formatDate(r.data_reserva)}</td>
+            <td class="px-5 py-3.5 text-right">
+              <button onclick="openReservaModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Editar</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function populatePoltronaSelect(viagemId, currentReservaId = null, preselectedSeat = null) {
+      const sel = document.getElementById('reservaPoltrona');
+      if (!viagemId) {
+        sel.innerHTML = `<option value="">Selecione uma viagem primeiro...</option>`;
+        return;
+      }
+      const v = viagensService.getById(viagemId);
+      const reservas = reservasService.getByViagem(viagemId);
+      const occupiedByOthers = new Set(
+        reservas
+          .filter(r => r.id !== currentReservaId && r.poltrona)
+          .map(r => Number(r.poltrona))
+      );
+
+      let html = `<option value="">Sem poltrona definida</option>`;
+      for (let i = 1; i <= v.vagas_totais; i++) {
+        const busy = occupiedByOthers.has(i);
+        html += `<option value="${i}" ${busy ? 'disabled' : ''}>Poltrona ${utils.formatSeat(i)}${busy ? ' (Ocupada)' : ' (Livre)'}</option>`;
+      }
+      sel.innerHTML = html;
+
+      if (preselectedSeat) {
+        sel.value = String(preselectedSeat);
+      } else if (currentReservaId) {
+        const r = reservasService.getById(currentReservaId);
+        sel.value = r && r.poltrona ? String(r.poltrona) : '';
+      } else {
+        sel.value = '';
+      }
+    }
+
+    function openReservaModal(reservaId = null, preselectedViagemId = null, preselectedSeat = null) {
+      document.getElementById('formReserva').reset();
+      document.getElementById('reservaId').value = reservaId || '';
+      document.getElementById('reservaFormError').classList.add('hidden');
+
+      const cliSelect = document.getElementById('reservaClienteId');
+      const viaSelect = document.getElementById('reservaViagemId');
+
+      const clientesList = reservaId
+        ? clientesService.getAll()
+        : clientesService.getAll().filter(c => c.ativo);
+
+      cliSelect.innerHTML = `<option value="">Selecione um cliente...</option>` +
+        clientesList.map(c => `<option value="${c.id}">${utils.escapeHtml(c.nome)} — ${c.cpf ? `CPF ${utils.escapeHtml(c.cpf)}` : 'Doc. pendente'}${!c.ativo ? ' (Inativo)' : ''}</option>`).join('');
+
+      const viagensList = viagensService.getAll();
+      viaSelect.innerHTML = `<option value="">Selecione uma viagem...</option>` +
+        viagensList.map(v => {
+          const info = viagensService.getVagasInfo(v.id);
+          return `<option value="${v.id}">${utils.escapeHtml(v.titulo)} (${info.disponiveis} vagas livres)</option>`;
+        }).join('');
+
+      if (reservaId) {
+        const r = reservasService.getById(reservaId);
+        document.getElementById('modalReservaTitle').textContent = 'Editar Reserva';
+        cliSelect.value = r.cliente_id;
+        cliSelect.disabled = true;
+        viaSelect.value = r.viagem_id;
+        populatePoltronaSelect(r.viagem_id, reservaId, r.poltrona);
+        document.getElementById('reservaValor').value = r.valor_pago;
+        document.getElementById('reservaStatus').value = r.status_pagamento;
+        document.getElementById('reservaDescricao').value = r.descricao_reserva || '';
+      } else {
+        document.getElementById('modalReservaTitle').textContent = 'Nova Reserva (Vínculo)';
+        cliSelect.disabled = false;
+        if (preselectedViagemId) {
+          viaSelect.value = preselectedViagemId;
+          onReservaViagemChange(preselectedSeat);
+        } else {
+          document.getElementById('reservaVagasInfo').textContent = '';
+          populatePoltronaSelect('');
+        }
+      }
+      openModal('modalReserva');
+    }
+
+    function onReservaViagemChange(preselectedSeat = null) {
+      const viaId = document.getElementById('reservaViagemId').value;
+      const resId = document.getElementById('reservaId').value || null;
+      const infoEl = document.getElementById('reservaVagasInfo');
+      if (!viaId) {
+        infoEl.textContent = '';
+        populatePoltronaSelect('');
+        return;
+      }
+      const v = viagensService.getById(viaId);
+      const info = viagensService.getVagasInfo(viaId);
+      infoEl.textContent = `Valor padrão: ${utils.formatCurrency(v.valor_padrao)} • Vagas disponíveis: ${info.disponiveis} de ${info.totais}`;
+      populatePoltronaSelect(viaId, resId, preselectedSeat);
+      if (!resId) {
+        document.getElementById('reservaValor').value = v.valor_padrao;
+      }
+    }
+
+    function saveReserva(e) {
+      e.preventDefault();
+      const id = document.getElementById('reservaId').value;
+      const payload = {
+        cliente_id: document.getElementById('reservaClienteId').value,
+        viagem_id: document.getElementById('reservaViagemId').value,
+        poltrona: document.getElementById('reservaPoltrona').value,
+        valor_pago: document.getElementById('reservaValor').value,
+        status_pagamento: document.getElementById('reservaStatus').value,
+        descricao_reserva: document.getElementById('reservaDescricao').value
+      };
+      const errBox = document.getElementById('reservaFormError');
+      try {
+        if (id) {
+          reservasService.update(id, payload);
+          showToast('Reserva atualizada com sucesso!');
+        } else {
+          reservasService.create(payload);
+          showToast('Reserva criada com sucesso!');
+        }
+        closeModal('modalReserva');
+        renderCurrentView();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function openResetConfirm() {
+      openConfirm({
+        title: 'Restaurar dados de demonstração?',
+        message: 'Isso irá substituir suas alterações locais pelos dados de exemplo iniciais.',
+        confirmLabel: 'Restaurar',
+        variant: 'danger',
+        onConfirm: () => {
+          db.reset();
+          showToast('Dados de demonstração restaurados.');
+          renderCurrentView();
+        }
+      });
+    }
+
+    // Fechar modais com ESC
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('modal-hidden'));
+      }
+    });
+
+    // Inicialização
+    window.addEventListener('DOMContentLoaded', () => {
+      db.load();
+      navigate('dashboard');
+    });
+  </script>
+</body>
+</html>
